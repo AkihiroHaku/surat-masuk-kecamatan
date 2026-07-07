@@ -3,10 +3,17 @@ import OpenAI from "openai";
 import { env } from "@/lib/env";
 import type { LetterCategory, LetterPriority, LetterStatus } from "@/types";
 
-const client = new OpenAI({
-  apiKey: env.openRouterApiKey,
-  baseURL: "https://openrouter.ai/api/v1",
-});
+// Lazy init: client hanya dibuat saat pertama kali dipakai (bukan saat build time)
+let _client: OpenAI | null = null;
+function getClient(): OpenAI {
+  if (!_client) {
+    _client = new OpenAI({
+      apiKey: env.openRouterApiKey || "placeholder",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+  }
+  return _client;
+}
 
 type ParsedInsight = {
   nomor_surat: string;
@@ -135,7 +142,7 @@ Format JSON:
 }
 `;
 
-    const completion = await client.chat.completions.create({
+    const completion = await getClient().chat.completions.create({
       model: "deepseek/deepseek-chat",
       messages: [
         {
