@@ -151,10 +151,21 @@ export function LetterForm({
         method: "POST",
         body: formData,
       });
-      const result = await response.json();
+
       if (!response.ok) {
-        throw new Error(result.message);
+        // Coba parse sebagai JSON dulu (error terstruktur dari server)
+        let message = "Upload gagal, silakan coba lagi.";
+        try {
+          const errJson = await response.json() as { message?: string };
+          if (errJson.message) message = errJson.message;
+        } catch {
+          const text = await response.text().catch(() => "");
+          if (text && !text.startsWith("<!")) message = text;
+        }
+        throw new Error(message);
       }
+
+      const result = await response.json();
 
       setValue("file_url", result.data.fileUrl);
       setValue("file_name", result.data.fileName);
@@ -519,7 +530,7 @@ export function LetterForm({
           className="mt-5 w-full"
           type="button"
           size="lg"
-          onClick={() => void runSmartAutofill()}
+          onClick={() => runSmartAutofill().catch(console.error)}
           disabled={loadingOCR || uploading}
         >
           <Sparkles className="mr-2 h-4 w-4" />

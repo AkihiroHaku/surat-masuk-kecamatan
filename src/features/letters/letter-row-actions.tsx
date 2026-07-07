@@ -70,7 +70,7 @@ export function LetterRowActions({
       <Select
         className="h-9 w-[132px] text-xs"
         defaultValue={currentStatus}
-        onChange={(event) => void handleStatusChange(event.target.value)}
+        onChange={(event) => handleStatusChange(event.target.value).catch(console.error)}
       >
         <option value="Baru">Baru</option>
         <option value="Diproses">Diproses</option>
@@ -96,7 +96,7 @@ export function LetterRowActions({
           Unduh
         </Button>
       </a>
-      <Button size="sm" variant="danger" onClick={() => void handleDelete()} type="button">
+      <Button size="sm" variant="danger" onClick={() => handleDelete().catch(console.error)} type="button">
         Hapus
       </Button>
     </div>

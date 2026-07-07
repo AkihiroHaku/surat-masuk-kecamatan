@@ -2,8 +2,33 @@ import "server-only";
 import { mockDisposisiLogs, mockLetters } from "@/data/mock";
 import { readJsonFile, writeJsonFile } from "@/lib/local-db";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { toIsoDate } from "@/lib/utils";
 import type { FollowUpLog, Letter, LetterSummary, LetterStatus } from "@/types";
 import type { SuratFormValues } from "@/validators/surat";
+
+/** Normalisasi field tanggal payload ke format ISO sebelum dikirim ke Supabase */
+function normalizeDates(payload: SuratFormValues): SuratFormValues {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const rawSurat     = payload.tanggal_surat;
+  const rawDiterima  = payload.tanggal_diterima;
+  const normSurat    = toIsoDate(rawSurat)    ?? today;
+  const normDiterima = toIsoDate(rawDiterima) ?? today;
+
+  // Debug log — bisa dihapus setelah konfirmasi berjalan
+  if (rawSurat !== normSurat) {
+    console.log(`[normalizeDates] tanggal_surat:    "${rawSurat}" → "${normSurat}"`);
+  }
+  if (rawDiterima !== normDiterima) {
+    console.log(`[normalizeDates] tanggal_diterima: "${rawDiterima}" → "${normDiterima}"`);
+  }
+
+  return {
+    ...payload,
+    tanggal_surat:    normSurat,
+    tanggal_diterima: normDiterima,
+  };
+}
 
 const LETTERS_FILE = "letters.json";
 const FOLLOWUPS_FILE = "tindak-lanjut-logs.json";
@@ -83,12 +108,13 @@ export async function getLetterById(id: string) {
 }
 
 export async function createLetter(payload: SuratFormValues, userId: string) {
+  const normalizedPayload = normalizeDates(payload);
   const localLetters = await readLettersLocal();
   const now = new Date().toISOString();
   const generated: Letter = {
     id: crypto.randomUUID(),
     nomor_agenda: `AGD-${new Date().getFullYear()}-${String(localLetters.length + 1).padStart(4, "0")}`,
-    ...payload,
+    ...normalizedPayload,
     created_by: userId,
     created_at: now,
     updated_at: now,
@@ -96,11 +122,21 @@ export async function createLetter(payload: SuratFormValues, userId: string) {
 
   const supabase = getSupabaseServerClient();
   if (supabase) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("surat_masuk")
       .insert(generated)
       .select("*")
       .single();
+
+    if (error) {
+      console.error("[createLetter] Supabase insert error:", error);
+      throw new Error(`Gagal menyimpan ke database: ${error.message}`);
+    }
+
+    if (!data) {
+      throw new Error("Data surat tidak tersimpan. Periksa koneksi Supabase atau konfigurasi RLS.");
+    }
+
     return data as Letter;
   }
 
@@ -110,12 +146,13 @@ export async function createLetter(payload: SuratFormValues, userId: string) {
 }
 
 export async function updateLetter(id: string, payload: SuratFormValues) {
+  const normalizedPayload = normalizeDates(payload);
   const supabase = getSupabaseServerClient();
 
   if (supabase) {
     const { data } = await supabase
       .from("surat_masuk")
-      .update({ ...payload, updated_at: new Date().toISOString() })
+      .update({ ...normalizedPayload, updated_at: new Date().toISOString() })
       .eq("id", id)
       .select("*")
       .single();

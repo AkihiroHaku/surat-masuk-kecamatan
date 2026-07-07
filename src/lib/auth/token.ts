@@ -23,7 +23,10 @@ export async function decrypt(token: string) {
   try {
     const { payload } = await jwtVerify(token, secret);
     return payload as SessionPayload;
-  } catch {
+  } catch (e) {
+    if (e && typeof e === "object" && "code" in (e as object) === false) {
+      console.warn("[token] Gagal memverifikasi JWT:", e);
+    }
     return null;
   }
 }

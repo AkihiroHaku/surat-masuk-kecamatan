@@ -15,6 +15,20 @@ export async function POST(request: Request) {
     );
   }
 
-  const stored = await storeLetterFile(file, nomorSurat);
-  return NextResponse.json({ data: stored }, { status: 201 });
+  const MAX_SIZE = 10 * 1024 * 1024;
+  if (file.size > MAX_SIZE) {
+    return NextResponse.json(
+      { message: "Ukuran file maksimal 10 MB." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const stored = await storeLetterFile(file, nomorSurat);
+    return NextResponse.json({ data: stored }, { status: 201 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Upload file gagal.";
+    console.error("[/api/uploads] storeLetterFile error:", err);
+    return NextResponse.json({ message }, { status: 500 });
+  }
 }

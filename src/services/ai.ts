@@ -1,9 +1,12 @@
 import "server-only";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import OpenAI from "openai";
 import { env } from "@/lib/env";
 import type { LetterCategory, LetterPriority, LetterStatus } from "@/types";
 
-const genAI = new GoogleGenerativeAI(env.geminiApiKey);
+const client = new OpenAI({
+  apiKey: env.openRouterApiKey,
+  baseURL: "https://openrouter.ai/api/v1",
+});
 
 type ParsedInsight = {
   nomor_surat: string;
@@ -78,32 +81,44 @@ export async function extractLetterInsight(text: string): Promise<ParsedInsight>
     return heuristics(text);
   }
 
-  // Jika Gemini API key tidak ada, gunakan heuristik saja
-  if (!env.geminiApiKey) {
-    console.warn("GEMINI_API_KEY tidak ditemukan, menggunakan heuristik.");
+  // Jika OpenRouter API key tidak ada, gunakan heuristik saja
+  if (!env.openRouterApiKey) {
+    console.warn("OPENROUTER_API_KEY tidak ditemukan, menggunakan heuristik.");
     return heuristics(text);
   }
 
   try {
-    const model = genAI.getGenerativeModel({ 
-      model: "gemini-1.5-flash",
-      generationConfig: {
-        responseMimeType: "application/json",
-      }
-    });
+    const SYSTEM_PROMPT = `
+Anda adalah AI administrasi surat resmi kecamatan.
 
-    const prompt = `
-Kamu adalah AI untuk membaca surat resmi pemerintahan Indonesia.
+Tugas:
+1. Membaca teks OCR surat masuk
+2. Memahami konteks walaupun OCR berantakan
+3. Mengekstrak metadata penting
+4. Membuat ringkasan formal dan mudah dipahami
+5. Membuat rekomendasi tindak lanjut administratif
 
 ATURAN WAJIB:
-- Output HANYA JSON valid
-- Semua field harus ada di output
-- Gunakan string kosong "" jika data tidak ditemukan (BUKAN null)
-- Format tanggal: YYYY-MM-DD
-- status selalu "Baru"
-- file_url, file_name, ocr_text selalu string kosong ""
+- Balas hanya JSON VALID
+- Jangan gunakan markdown
+- Jangan gunakan \`\`\`
+- Jangan tambahkan penjelasan
+- Jangan menyalin OCR mentah
+- Ringkasan harus natural dan profesional
 
-FORMAT JSON YANG HARUS DIKEMBALIKAN:
+Kategori hanya boleh:
+- Dinas
+- Undangan
+- Permohonan
+- Pemberitahuan
+- Internal
+
+Prioritas hanya boleh:
+- Normal
+- Penting
+- Sangat Penting
+
+Format JSON:
 {
   "nomor_surat": "",
   "tanggal_surat": "",
@@ -111,37 +126,46 @@ FORMAT JSON YANG HARUS DIKEMBALIKAN:
   "pengirim": "",
   "instansi_pengirim": "",
   "perihal": "",
-  "kategori": "Dinas",
-  "prioritas": "Normal",
+  "kategori": "",
+  "prioritas": "",
   "status": "Baru",
   "ringkasan_ai": "",
   "rekomendasi_ai": "",
-  "disposisi": "",
-  "file_url": "",
-  "file_name": "",
-  "ocr_text": ""
+  "disposisi": ""
 }
-
-KETENTUAN KATEGORI:
-- "Undangan" → ada kata mengundang/undangan
-- "Permohonan" → meminta sesuatu
-- "Pemberitahuan" → memberi informasi
-- "Dinas" → surat resmi instansi pemerintah
-- "Internal" → surat internal
-
-KETENTUAN PRIORITAS:
-- "Sangat Penting" → mendesak/segera/urgent
-- "Penting" → perlu perhatian khusus
-- "Normal" → surat biasa
-
-TEKS SURAT:
-${text.slice(0, 12000)}
 `;
 
-    const result = await model.generateContent(prompt);
-    const output = result.response.text();
+    const completion = await client.chat.completions.create({
+      model: "deepseek/deepseek-chat",
+      messages: [
+        {
+          role: "system",
+          content: SYSTEM_PROMPT,
+        },
+        {
+          role: "user",
+          content: text.slice(0, 12000),
+        },
+      ],
+      temperature: 0.2,
+    });
 
-    const parsed = JSON.parse(output) as Partial<ParsedInsight>;
+    const output = completion.choices[0]?.message?.content ?? "{}";
+
+    const cleaned = output
+      .replace(/```json/g, "")
+      .replace(/```/g, "")
+      .trim();
+
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+
+    if (start === -1 || end === -1) {
+      throw new Error("Format JSON tidak ditemukan dalam response AI");
+    }
+
+    const safeJson = cleaned.slice(start, end + 1);
+    const parsed = JSON.parse(safeJson) as Partial<ParsedInsight>;
 
     // Merge dengan heuristik sebagai fallback per-field
     const base = heuristics(text);
@@ -163,7 +187,7 @@ ${text.slice(0, 12000)}
       ocr_text: text,
     };
   } catch (err) {
-    console.error("Gemini AI error:", err);
+    console.error("OpenRouter AI error:", err);
     return heuristics(text);
   }
 }

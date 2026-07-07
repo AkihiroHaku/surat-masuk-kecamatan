@@ -1,5 +1,4 @@
 import Tesseract from "tesseract.js";
-import { getDocument } from "pdfjs-dist/webpack.mjs";
 
 const PDF_OCR_SCALE = 1.8;
 const PDF_OCR_MAX_PAGES = 3;
@@ -10,8 +9,19 @@ export async function extractTextFromPdfWithOcr(
   file: File,
   onProgress?: ProgressHandler,
 ) {
+  if (typeof window === "undefined") {
+    return { text: "", processedPages: 0, totalPages: 0, truncated: false };
+  }
+
+  // Dynamic import agar tidak dieksekusi saat SSR di Next.js 15
+  const { default: pdfjs } = await import("pdfjs-dist/build/pdf");
+
+  // Setup worker source (WAJIB agar tidak error pdf.worker.js not found)
+  pdfjs.GlobalWorkerOptions.workerSrc =
+    `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+
   const data = new Uint8Array(await file.arrayBuffer());
-  const loadingTask = getDocument({ data });
+  const loadingTask = pdfjs.getDocument({ data });
   const pdf = await loadingTask.promise;
   const totalPages = pdf.numPages;
   const processedPages = Math.min(totalPages, PDF_OCR_MAX_PAGES);

@@ -12,13 +12,27 @@ type StoredFile = {
 
 export async function storeLetterFile(file: File, nomorSurat?: string): Promise<StoredFile> {
   const extension = file.name.split(".").pop() ?? "pdf";
-  const baseName = slugify(nomorSurat || file.name.replace(/\.[^.]+$/, "")) || "surat-masuk";
-  const fileName = `${baseName}-${Date.now()}.${extension}`;
+  const rawBaseName = nomorSurat || file.name.replace(/\.[^.]+$/, "");
+  
+  const safeFileName = rawBaseName
+    .replace(/[^a-zA-Z0-9.-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "") || "surat-masuk";
+
+  const fileName = `${Date.now()}-${safeFileName}.${extension}`;
 
   const supabase = getSupabaseServerClient();
   if (supabase) {
+    if (!env.storageBucket) {
+      throw new Error("SUPABASE_STORAGE_BUCKET belum diisi");
+    }
+
     const bytes = Buffer.from(await file.arrayBuffer());
-    const objectPath = `surat/${fileName}`;
+    const objectPath = `uploads/${fileName}`;
+
+    console.log("Bucket:", env.storageBucket);
+    console.log("Object path:", objectPath);
+
     const { error } = await supabase.storage
       .from(env.storageBucket)
       .upload(objectPath, bytes, {

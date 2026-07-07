@@ -1,5 +1,5 @@
 import "server-only";
-import { PDFParse } from "pdf-parse";
+
 import Tesseract from "tesseract.js";
 
 export async function extractTextFromFile(file: File) {
@@ -8,6 +8,10 @@ export async function extractTextFromFile(file: File) {
   const warnings: string[] = [];
 
   if (mimeType.includes("pdf")) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { PDFParse } = require("pdf-parse") as {
+      PDFParse: new (opts: { data: Buffer }) => { getText: () => Promise<{ text: string }> };
+    };
     const parser = new PDFParse({ data: bytes });
     const parsed = await parser.getText().catch(() => null);
 

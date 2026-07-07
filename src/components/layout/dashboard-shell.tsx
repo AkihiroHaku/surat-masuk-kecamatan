@@ -1,17 +1,18 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Bell, FilePlus2, LayoutDashboard, Search, Users, Workflow } from "lucide-react";
+import { Bell, FilePlus2, Layers, LayoutDashboard, Search, Users, Workflow } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { LogoutButton } from "@/components/layout/logout-button";
 import type { SessionUser } from "@/types";
 
 const navItems = [
-  { href: "/beranda", label: "Beranda", icon: LayoutDashboard },
-  { href: "/tambah-surat", label: "Tambah Surat", icon: FilePlus2 },
-  { href: "/data-surat", label: "Data Surat", icon: Search },
+  { href: "/beranda",       label: "Beranda",       icon: LayoutDashboard },
+  { href: "/tambah-surat",  label: "Tambah Surat",  icon: FilePlus2 },
+  { href: "/batch-upload",  label: "Batch Upload",  icon: Layers },
+  { href: "/data-surat",    label: "Data Surat",    icon: Search },
   { href: "/tindak-lanjut", label: "Tindak Lanjut", icon: Workflow },
-  { href: "/laporan", label: "Laporan", icon: Bell },
-  { href: "/pengguna", label: "Pengguna", icon: Users },
+  { href: "/laporan",       label: "Laporan",       icon: Bell },
+  { href: "/pengguna",      label: "Pengguna",      icon: Users },
 ];
 
 export async function DashboardShell({

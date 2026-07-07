@@ -21,8 +21,8 @@ export function LoginForm() {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "admin@sipersum.local",
-      password: "admin123",
+      email: "",
+      password: "",
     },
   });
 
@@ -89,15 +89,6 @@ export function LoginForm() {
       <Button className="w-full" size="lg" disabled={loading} type="submit">
         {loading ? "Memproses..." : "Masuk ke Beranda"}
       </Button>
-      <div className="rounded-2xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-        Demo akun:
-        <br />
-        admin@sipersum.local / admin123
-        <br />
-        sekcam@sipersum.local / sekcam123
-        <br />
-        camat@sipersum.local / camat123
-      </div>
     </form>
   );
 }

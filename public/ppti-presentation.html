@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PPTI – Sistem Arsip Surat Dinas | Kelompok TF23A</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:    #1e3a5f;
+      --secondary:  #2563eb;
+      --accent:     #38bdf8;
+      --gold:       #f59e0b;
+      --bg-dark:    #0f172a;
+      --bg-card:    rgba(255,255,255,.07);
+      --text-light: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border:     rgba(255,255,255,.12);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #060d1a;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-light);
+      overflow: hidden;
+    }
+
+    #slideshow {
+      width: 1280px;
+      height: 720px;
+      position: fixed;
+      top: 50%; left: 50%;
+      transform-origin: center center;
+    }
+
+    .slide {
+      position: absolute; inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .45s ease, transform .45s ease;
+      transform: translateX(50px);
+      overflow: hidden;
+    }
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    /* NAV */
+    #nav {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(255,255,255,.08);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 999px;
+      padding: 8px 22px;
+      z-index: 999;
+    }
+    #nav button {
+      background: none; border: none; cursor: pointer;
+      color: #e2e8f0; font-size: 20px;
+      width: 34px; height: 34px; border-radius: 50%;
+      transition: background .2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #nav button:hover { background: rgba(255,255,255,.15); }
+    #slide-counter { font-size: 13px; font-weight: 600; color: #94a3b8; min-width: 52px; text-align: center; }
+    .dot-row { display: flex; gap: 6px; align-items: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.3); cursor: pointer; transition: all .25s; }
+    .dot.active { background: #38bdf8; width: 18px; border-radius: 999px; }
+
+    #hint {
+      position: fixed; top: 14px; right: 18px;
+      font-size: 11px; color: #94a3b8;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 8px; padding: 5px 12px;
+    }
+
+    .bg-grid::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,.05) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+    .blob { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+
+    /* ====== SLIDE 1 – TITLE ====== */
+    #s1 { background: linear-gradient(135deg, #0a1628 0%, #0f2040 50%, #0a1628 100%); }
+    #s1 .b1 { width:500px; height:500px; background:rgba(37,99,235,.25); top:-100px; left:-100px; }
+    #s1 .b2 { width:400px; height:400px; background:rgba(56,189,248,.15); bottom:-80px; right:-60px; }
+
+    .s1-inner {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      height: 100%; padding: 48px; text-align: center;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(37,99,235,.2); border: 1px solid rgba(37,99,235,.5);
+      border-radius: 999px; padding: 6px 18px;
+      font-size: 12px; font-weight: 600; letter-spacing: .08em;
+      color: #38bdf8; margin-bottom: 28px; text-transform: uppercase;
+    }
+    .badge span { width:6px; height:6px; background:#38bdf8; border-radius:50%; }
+    .s1-title {
+      font-size: 54px; font-weight: 800; line-height: 1.1;
+      background: linear-gradient(135deg, #fff 30%, #38bdf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 16px;
+    }
+    .s1-sub { font-size: 20px; color: #94a3b8; margin-bottom: 36px; }
+    .s1-meta { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+    .s1-meta-item {
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px; padding: 14px 22px; font-size: 13px; line-height: 1.6;
+    }
+    .s1-meta-item .lbl { color: #94a3b8; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+    .s1-meta-item .val { color: #fff; font-weight: 700; }
+    .s1-dosen {
+      margin-top: 28px;
+      background: linear-gradient(90deg, rgba(37,99,235,.15), rgba(56,189,248,.15));
+      border: 1px solid rgba(56,189,248,.3); border-radius: 12px; padding: 12px 32px; font-size: 14px;
+    }
+
+    /* ====== SLIDE 2 – ANGGOTA ====== */
+    #s2 { background: linear-gradient(160deg, #0b1d35 0%, #0d2545 60%, #081428 100%); }
+    #s2 .b1 { width:450px; height:450px; background:rgba(245,158,11,.12); top:-80px; right:-60px; }
+    #s2 .b2 { width:350px; height:350px; background:rgba(37,99,235,.2); bottom:-60px; left:-40px; }
+
+    .s-inner {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column;
+      height: 100%; padding: 34px 52px;
+    }
+    .sh {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 24px;
+    }
+    .sn {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; flex-shrink: 0;
+    }
+    .st {
+      font-size: 26px; font-weight: 700;
+      background: linear-gradient(90deg, #fff, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .sd { height: 2px; flex: 1; background: linear-gradient(90deg, #38bdf8, transparent); }
+
+    .mg {
+      display: grid; grid-template-columns: repeat(3,1fr); gap: 16px;
+      flex: 1; align-content: center;
+    }
+    .mc {
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px; padding: 20px 20px;
+      display: flex; align-items: center; gap: 16px;
+      position: relative; overflow: hidden;
+    }
+    .mc::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: linear-gradient(180deg, #2563eb, #38bdf8); border-radius: 3px 0 0 3px;
+    }
+    .av {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800; flex-shrink: 0; color: white;
+    }
+    .mi { flex: 1; min-width: 0; }
+    .mr { font-size: 10px; font-weight: 600; color: #38bdf8; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+    .mn {
+      font-size: 14px; font-weight: 700; color: #fff;
+      border-bottom: 1px dashed rgba(255,255,255,.2);
+      padding-bottom: 4px; margin-bottom: 4px; min-height: 22px;
+      outline: none;
+    }
+    .mn:focus { background: rgba(56,189,248,.08); border-radius: 4px; padding-left: 4px; }
+    .mnim {
+      font-size: 12px; color: #94a3b8;
+      border-bottom: 1px dashed rgba(255,255,255,.15);
+      padding-bottom: 2px; min-height: 18px; outline: none;
+    }
+    .mnim:focus { background: rgba(56,189,248,.05); border-radius: 4px; padding-left: 4px; }
+
+    /* ====== SLIDE 3 – PROYEK VS OPERASIONAL ====== */
+    #s3 { background: linear-gradient(150deg, #0a1e10 0%, #0d2a16 60%, #081428 100%); }
+    #s3 .b1 { width:400px; height:400px; background:rgba(34,197,94,.12); top:-60px; right:-40px; }
+
+    .cg { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; flex: 1; align-content: start; margin-top: 6px; }
+    .cc {
+      background: rgba(255,255,255,.05); border: 1px solid rgba(34,197,94,.2);
+      border-radius: 13px; padding: 16px 18px; position: relative; overflow: hidden;
+    }
+    .cc::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #22c55e, transparent); }
+    .cn { font-size: 10px; font-weight: 700; color: #22c55e; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 5px; }
+    .ct { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 5px; }
+    .cd { font-size: 11.5px; color: #94a3b8; line-height: 1.5; }
+    .ce { margin-top: 7px; font-size: 10.5px; background: rgba(34,197,94,.1); border-radius: 5px; padding: 4px 9px; color: #86efac; border-left: 2px solid #22c55e; }
+
+    /* ====== SLIDE 4 – STRUKTUR ====== */
+    #s4 { background: linear-gradient(155deg, #150a28 0%, #1e0d38 60%, #0a1420 100%); }
+    #s4 .b1 { width:380px; height:380px; background:rgba(168,85,247,.15); top:-60px; right:-40px; }
+
+    .tc { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; margin-top: 10px; }
+    .cb {
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 16px; padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .cbt { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .oc { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; justify-content: center; }
+    .on { border-radius: 10px; padding: 7px 16px; font-size: 11.5px; font-weight: 600; text-align: center; border: 1px solid; }
+    .on.root { background: linear-gradient(135deg, #7c3aed, #a855f7); border-color: #a855f7; color: #fff; min-width: 180px; }
+    .on.mid  { background: rgba(168,85,247,.15); border-color: rgba(168,85,247,.4); color: #d8b4fe; min-width: 140px; }
+    .on.leaf { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #94a3b8; min-width: 110px; font-size: 10.5px; }
+    .or { display: flex; gap: 7px; }
+    .ol { width: 1px; height: 10px; background: rgba(168,85,247,.4); }
+    .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .pt { font-size: 10.5px; padding: 4px 9px; border-radius: 5px; font-weight: 500; }
+    .pt.p { background: rgba(34,197,94,.12); color: #86efac; border-left: 2px solid #22c55e; }
+    .pt.c { background: rgba(239,68,68,.12); color: #fca5a5; border-left: 2px solid #ef4444; }
+
+    /* ====== SLIDE 5 – PM ====== */
+    #s5 { background: linear-gradient(150deg, #1a0e08 0%, #281408 60%, #0d1420 100%); }
+    #s5 .b1 { width:420px; height:420px; background:rgba(245,158,11,.12); bottom:-80px; right:-40px; }
+
+    .pmg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; flex: 1; align-content: start; margin-top: 8px; }
+    .pmc {
+      background: rgba(255,255,255,.05); border: 1px solid rgba(245,158,11,.2);
+      border-radius: 13px; padding: 14px 16px; position: relative; overflow: hidden;
+    }
+    .pmc::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #f59e0b, transparent); }
+    .pmi { font-size: 22px; margin-bottom: 6px; }
+    .pmt { font-size: 13px; font-weight: 700; color: #fbbf24; margin-bottom: 5px; }
+    .pmd { font-size: 11px; color: #94a3b8; line-height: 1.5; }
+    .kb { margin-top: 12px; background: linear-gradient(135deg, rgba(245,158,11,.1), rgba(245,158,11,.05)); border: 1px solid rgba(245,158,11,.3); border-radius: 13px; padding: 12px 18px; }
+    .kbt { font-size: 13px; font-weight: 700; color: #fbbf24; margin-bottom: 7px; }
+    .kch { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { font-size: 11px; padding: 3px 11px; border-radius: 999px; background: rgba(245,158,11,.15); border: 1px solid rgba(245,158,11,.4); color: #fde68a; font-weight: 500; }
+    .chip.p { background: rgba(245,158,11,.3); border-color: #f59e0b; color: #fff; }
+
+    /* ====== SLIDE 6 – STAKEHOLDER ====== */
+    #s6 { background: linear-gradient(150deg, #071825 0%, #0b2030 60%, #061018 100%); }
+    #s6 .b1 { width:350px; height:350px; background:rgba(56,189,248,.12); top:-60px; left:-40px; }
+
+    .stbl { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .stbl th { background: linear-gradient(90deg, rgba(37,99,235,.5), rgba(56,189,248,.3)); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 9px 12px; text-align: left; border-bottom: 2px solid #38bdf8; }
+    .stbl td { padding: 8px 12px; font-size: 11.5px; color: #94a3b8; border-bottom: 1px solid rgba(255,255,255,.06); vertical-align: middle; }
+    .stbl tr:hover td { background: rgba(255,255,255,.03); color: #e2e8f0; }
+    .bh { background: rgba(239,68,68,.2); border: 1px solid #ef4444; color: #fca5a5; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+    .bm { background: rgba(245,158,11,.2); border: 1px solid #f59e0b; color: #fde68a; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+    .bl { background: rgba(34,197,94,.2);  border: 1px solid #22c55e; color: #86efac;  padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+
+    /* ====== SLIDE 7 – RAB ====== */
+    #s7 { background: linear-gradient(150deg, #071a0e 0%, #092215 60%, #060e1a 100%); }
+    #s7 .b1 { width:380px; height:380px; background:rgba(34,197,94,.1); bottom:-60px; right:-30px; }
+
+    .rtbl { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .rtbl th { background: rgba(34,197,94,.2); border: 1px solid rgba(34,197,94,.3); color: #86efac; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 8px 12px; text-align: left; }
+    .rtbl td { padding: 7px 12px; font-size: 11.5px; color: #94a3b8; border: 1px solid rgba(255,255,255,.06); vertical-align: middle; }
+    .rtbl tr:nth-child(even) td { background: rgba(255,255,255,.03); }
+    .rtbl tfoot td { background: rgba(34,197,94,.1); color: #fff; font-weight: 700; font-size: 13px; border-top: 2px solid rgba(34,197,94,.5); }
+    .amt { text-align: right; font-weight: 600; color: #fff; }
+    .rcat td { color: #34d399 !important; font-weight: 700; background: rgba(34,197,94,.07) !important; font-size: 10.5px !important; padding: 5px 12px !important; }
+
+    /* ====== SLIDE 8 – RISIKO ====== */
+    #s8 { background: linear-gradient(150deg, #1a0808 0%, #280c0c 60%, #0d0a1a 100%); }
+    #s8 .b1 { width:400px; height:400px; background:rgba(239,68,68,.12); top:-60px; right:-40px; }
+
+    .xtbl { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .xtbl th { background: rgba(239,68,68,.2); border: 1px solid rgba(239,68,68,.3); color: #fca5a5; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 8px 10px; text-align: left; }
+    .xtbl td { padding: 7px 10px; font-size: 11px; color: #94a3b8; border: 1px solid rgba(255,255,255,.05); vertical-align: middle; line-height: 1.4; }
+    .xtbl tr:nth-child(even) td { background: rgba(255,255,255,.03); }
+    .rh { color: #fca5a5; font-weight: 700; }
+    .rm { color: #fde68a; font-weight: 700; }
+    .rl { color: #86efac; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<div id="hint">← → atau klik tombol navigasi</div>
+
+<div id="slideshow">
+
+  <!-- SLIDE 1: JUDUL -->
+  <div class="slide active bg-grid" id="s1">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="s1-inner">
+      <div class="badge"><span></span> Pengelolaan Proyek TI · TF602-25 <span></span></div>
+      <div class="s1-title">Sistem Arsip<br>Surat Dinas</div>
+      <div class="s1-sub">Studi Kasus Proyek Teknologi Informasi<br>Kecamatan / Instansi Pemerintahan</div>
+      <div class="s1-meta">
+        <div class="s1-meta-item"><div class="lbl">Mata Kuliah</div><div class="val">Pengelolaan Proyek TI / 3 SKS</div></div>
+        <div class="s1-meta-item"><div class="lbl">Prodi / Kelas</div><div class="val">T. Informasi / TF23A</div></div>
+        <div class="s1-meta-item"><div class="lbl">Tahun Akademik</div><div class="val">2025 / 2026</div></div>
+      </div>
+      <div class="s1-dosen">
+        <span style="color:#94a3b8">Dosen Pengampu: </span>
+        <strong>M. Rudi Fanani, M.Kom.</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: ANGGOTA KELOMPOK -->
+  <div class="slide bg-grid" id="s2">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="s-inner">
+      <div class="sh">
+        <div class="sn">👥</div>
+        <div class="st">Anggota Kelompok</div>
+        <div class="sd"></div>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">
+        💡 Klik pada nama atau NIM untuk mengedit langsung
+      </div>
+      <div class="mg">
+        <div class="mc">
+          <div class="av">1</div>
+          <div class="mi">
+            <div class="mr">⭐ Ketua Kelompok</div>
+            <div class="mn" contenteditable="true" spellcheck="false">Nama Anggota 1</div>
+            <div class="mnim" contenteditable="true" spellcheck="false">NIM :</div>
+          </div>
+        </div>
+        <div class="mc">
+          <div class="av" style="background:linear-gradient(135deg,#0284c7,#38bdf8)">2</div>
+          <div class="mi">
+            <div class="mr">Anggota</div>
+            <div class="mn" contenteditable="true" spellcheck="false">Nama Anggota 2</div>
+            <div class="mnim" contenteditable="true" spellcheck="false">NIM :</div>
+          </div>
+        </div>
+        <div class="mc">
+          <div class="av" style="background:linear-gradient(135deg,#059669,#34d399)">3</div>
+          <div class="mi">
+            <div class="mr">Anggota</div>
+            <div class="mn" contenteditable="true" spellcheck="false">Nama Anggota 3</div>
+            <div class="mnim" contenteditable="true" spellcheck="false">NIM :</div>
+          </div>
+        </div>
+        <div class="mc">
+          <div class="av" style="background:linear-gradient(135deg,#7c3aed,#a78bfa)">4</div>
+          <div class="mi">
+            <div class="mr">Anggota</div>
+            <div class="mn" contenteditable="true" spellcheck="false">Nama Anggota 4</div>
+            <div class="mnim" contenteditable="true" spellcheck="false">NIM :</div>
+          </div>
+        </div>
+        <div class="mc">
+          <div class="av" style="background:linear-gradient(135deg,#b45309,#fbbf24)">5</div>
+          <div class="mi">
+            <div class="mr">Anggota</div>
+            <div class="mn" contenteditable="true" spellcheck="false">Nama Anggota 5</div>
+            <div class="mnim" contenteditable="true" spellcheck="false">NIM :</div>
+          </div>
+        </div>
+        <div class="mc">
+          <div class="av" style="background:linear-gradient(135deg,#be185d,#f472b6)">6</div>
+          <div class="mi">
+            <div class="mr">Anggota</div>
+            <div class="mn" contenteditable="true" spellcheck="false">Nama Anggota 6</div>
+            <div class="mnim" contenteditable="true" spellcheck="false">NIM :</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: PROYEK VS OPERASIONAL -->
+  <div class="slide bg-grid" id="s3">
+    <div class="blob b1"></div>
+    <div class="s-inner">
+      <div class="sh">
+        <div class="sn" style="background:linear-gradient(135deg,#16a34a,#4ade80)">A</div>
+        <div class="st">Proyek vs Operasional</div>
+        <div class="sd" style="background:linear-gradient(90deg,#4ade80,transparent)"></div>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">
+        Sistem Arsip Surat Dinas sebagai <strong style="color:#4ade80">Proyek</strong>, bukan kegiatan operasional — minimal 6 karakteristik pembeda:
+      </div>
+      <div class="cg">
+        <div class="cc">
+          <div class="cn">Karakteristik 1</div>
+          <div class="ct">🎯 Tujuan Unik & Spesifik</div>
+          <div class="cd">Memiliki tujuan yang unik dan berbeda dari aktivitas rutin, yaitu membangun sistem digital pengarsipan surat dinas yang belum pernah ada sebelumnya di instansi tersebut.</div>
+          <div class="ce">Bukan sekadar menerima/mencatat surat secara manual seperti biasanya.</div>
+        </div>
+        <div class="cc">
+          <div class="cn">Karakteristik 2</div>
+          <div class="ct">⏱️ Batasan Waktu (Temporary)</div>
+          <div class="cd">Proyek memiliki tanggal mulai dan tanggal selesai yang jelas. Setelah sistem terdeliver dan diserahterimakan, proyek dianggap selesai — tidak berulang seperti operasional.</div>
+          <div class="ce">Contoh: Sprint 3 bulan (Jan–Mar 2026), setelah itu sistem go-live.</div>
+        </div>
+        <div class="cc">
+          <div class="cn">Karakteristik 3</div>
+          <div class="ct">📦 Deliverable Terukur</div>
+          <div class="cd">Menghasilkan output yang terukur: aplikasi web manajemen surat masuk, basis data arsip digital, dan dokumentasi teknis sistem.</div>
+          <div class="ce">Deliverable: sistem live, training users, user manual, laporan akhir.</div>
+        </div>
+        <div class="cc">
+          <div class="cn">Karakteristik 4</div>
+          <div class="ct">👥 Tim & Sumber Daya Khusus</div>
+          <div class="cd">Membutuhkan tim lintas fungsi (developer, analis, PM) dengan anggaran dan sumber daya yang dialokasikan secara spesifik, berbeda dari staf operasional harian.</div>
+          <div class="ce">Tim proyek dibubarkan setelah proyek selesai.</div>
+        </div>
+        <div class="cc">
+          <div class="cn">Karakteristik 5</div>
+          <div class="ct">⚠️ Mengandung Risiko & Ketidakpastian</div>
+          <div class="cd">Setiap proyek memiliki risiko inheren seperti perubahan kebutuhan, kendala teknis, atau keterlambatan yang tidak ada pada aktivitas operasional rutin.</div>
+          <div class="ce">Risiko: resistensi pegawai, bug sistem, perubahan regulasi arsip negara.</div>
+        </div>
+        <div class="cc">
+          <div class="cn">Karakteristik 6</div>
+          <div class="ct">📈 Tahapan Progresif (SDLC)</div>
+          <div class="cd">Dikerjakan secara bertahap dengan fase terstruktur (perencanaan→analisis→desain→implementasi→uji→serah terima), bukan rutinitas yang terus berulang.</div>
+          <div class="ce">Menggunakan metodologi Agile / SDLC terstruktur.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: STRUKTUR ORGANISASI -->
+  <div class="slide bg-grid" id="s4">
+    <div class="blob b1"></div>
+    <div class="s-inner">
+      <div class="sh">
+        <div class="sn" style="background:linear-gradient(135deg,#7c3aed,#a855f7)">B</div>
+        <div class="st">Struktur Organisasi Proyek</div>
+        <div class="sd" style="background:linear-gradient(90deg,#a855f7,transparent)"></div>
+      </div>
+      <div class="tc">
+        <div class="cb" style="border-color:rgba(168,85,247,.4)">
+          <div class="cbt" style="color:#a855f7">✅ Terpilih: Struktur Matriks Lemah</div>
+          <div class="oc">
+            <div class="on root">Kepala Kecamatan<br><small style="font-weight:400;font-size:10px">(Sponsor / Steering Committee)</small></div>
+            <div class="ol"></div>
+            <div class="on mid">Project Manager</div>
+            <div class="ol"></div>
+            <div class="or">
+              <div class="on leaf">Tim Analisis<br>&amp; Kebutuhan</div>
+              <div class="on leaf">Tim<br>Pengembang</div>
+              <div class="on leaf">Tim QA<br>&amp; Testing</div>
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt p">✓ Fleksibel SDM</div>
+            <div class="pt p">✓ Koordinasi mudah</div>
+            <div class="pt p">✓ Hemat biaya</div>
+            <div class="pt c">✗ Otoritas PM terbatas</div>
+          </div>
+        </div>
+        <div class="cb" style="border-color:rgba(100,116,139,.4)">
+          <div class="cbt" style="color:#94a3b8">⚖️ Alternatif: Struktur Fungsional</div>
+          <div class="oc">
+            <div class="on root" style="background:linear-gradient(135deg,#475569,#64748b);border-color:#64748b">Kepala Bagian TI<br><small style="font-weight:400;font-size:10px">(Functional Manager)</small></div>
+            <div class="ol" style="background:rgba(100,116,139,.5)"></div>
+            <div class="or">
+              <div class="on mid" style="border-color:rgba(100,116,139,.5);color:#cbd5e1;background:rgba(100,116,139,.2)">Divisi<br>Pengembangan</div>
+              <div class="on mid" style="border-color:rgba(100,116,139,.5);color:#cbd5e1;background:rgba(100,116,139,.2)">Divisi<br>Infrastruktur</div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:4px">
+            Koordinasi berjalan melalui jalur hierarki yang lebih kaku dan lambat
+          </div>
+          <div class="pc" style="margin-top:6px">
+            <div class="pt p">✓ Spesialisasi jelas</div>
+            <div class="pt c">✗ Lambat koordinasi</div>
+            <div class="pt c">✗ Kurang lintas-tim</div>
+            <div class="pt c">✗ Adaptasi lambat</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: PROJECT MANAGER -->
+  <div class="slide bg-grid" id="s5">
+    <div class="blob b1"></div>
+    <div class="s-inner">
+      <div class="sh">
+        <div class="sn" style="background:linear-gradient(135deg,#b45309,#f59e0b)">C</div>
+        <div class="st">Peran &amp; Tanggung Jawab Project Manager</div>
+        <div class="sd" style="background:linear-gradient(90deg,#f59e0b,transparent)"></div>
+      </div>
+      <div class="pmg">
+        <div class="pmc">
+          <div class="pmi">📋</div>
+          <div class="pmt">Perencanaan Proyek</div>
+          <div class="pmd">Menyusun WBS, jadwal, anggaran, dan rencana manajemen risiko. Menetapkan milestone dan deliverable yang terukur sejak awal.</div>
+        </div>
+        <div class="pmc">
+          <div class="pmi">🤝</div>
+          <div class="pmt">Manajemen Stakeholder</div>
+          <div class="pmd">Berkomunikasi aktif dengan kepala kecamatan, staf TU, dan pengguna akhir. Mengelola ekspektasi semua pihak yang berkepentingan.</div>
+        </div>
+        <div class="pmc">
+          <div class="pmi">⚡</div>
+          <div class="pmt">Koordinasi Tim</div>
+          <div class="pmd">Memimpin rapat rutin (sprint review, daily standup), menyelesaikan hambatan, dan memastikan kolaborasi antar divisi berjalan efektif.</div>
+        </div>
+        <div class="pmc">
+          <div class="pmi">📊</div>
+          <div class="pmt">Monitoring &amp; Kontrol</div>
+          <div class="pmd">Memantau progress via KPI dan Gantt chart, memastikan scope, biaya, dan waktu sesuai rencana (triple constraint management).</div>
+        </div>
+        <div class="pmc">
+          <div class="pmi">⚠️</div>
+          <div class="pmt">Manajemen Risiko</div>
+          <div class="pmd">Mengidentifikasi, menganalisis, dan memitigasi risiko secara proaktif dengan contingency plan yang siap diaktivasi sewaktu-waktu.</div>
+        </div>
+        <div class="pmc">
+          <div class="pmi">📝</div>
+          <div class="pmt">Dokumentasi &amp; Pelaporan</div>
+          <div class="pmd">Menyusun laporan berkala kepada sponsor, mendokumentasikan keputusan, perubahan scope, dan lessons learned proyek.</div>
+        </div>
+      </div>
+      <div class="kb">
+        <div class="kbt">🔑 Kompetensi Paling Krusial (Sektor Pemerintahan)</div>
+        <div class="kch">
+          <span class="chip p">Komunikasi &amp; Negosiasi</span>
+          <span class="chip p">Pemahaman Regulasi Pemerintah</span>
+          <span class="chip">Leadership</span>
+          <span class="chip">Manajemen Risiko</span>
+          <span class="chip">Problem Solving</span>
+          <span class="chip">Literasi Teknologi TI</span>
+          <span class="chip">Manajemen Waktu</span>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:7px">
+          💡 <strong style="color:#fbbf24">Alasan:</strong> Di sektor pemerintahan, keberhasilan proyek sangat dipengaruhi kemampuan PM menavigasi birokrasi, regulasi arsip negara (ANRI), dan meyakinkan pemangku kepentingan untuk adopsi teknologi baru.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: STAKEHOLDER -->
+  <div class="slide bg-grid" id="s6">
+    <div class="blob b1"></div>
+    <div class="s-inner">
+      <div class="sh">
+        <div class="sn" style="background:linear-gradient(135deg,#0369a1,#38bdf8)">D</div>
+        <div class="st">Analisis Tabel Stakeholder</div>
+        <div class="sd" style="background:linear-gradient(90deg,#38bdf8,transparent)"></div>
+      </div>
+      <table class="stbl">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Stakeholder</th>
+            <th>Peran / Kepentingan</th>
+            <th>Pengaruh</th>
+            <th>Kepentingan</th>
+            <th>Strategi Keterlibatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td><strong style="color:#fff">Kepala Kecamatan</strong></td><td>Sponsor &amp; pengambil keputusan</td><td><span class="bh">Tinggi</span></td><td><span class="bh">Tinggi</span></td><td>Laporan berkala, rapat bulanan</td></tr>
+          <tr><td>2</td><td><strong style="color:#fff">Staff TU / Admin</strong></td><td>Pengguna utama sistem</td><td><span class="bm">Sedang</span></td><td><span class="bh">Tinggi</span></td><td>Training, user testing langsung</td></tr>
+          <tr><td>3</td><td><strong style="color:#fff">Tim Pengembang</strong></td><td>Membangun &amp; memelihara sistem</td><td><span class="bh">Tinggi</span></td><td><span class="bh">Tinggi</span></td><td>Daily standup, sprint planning</td></tr>
+          <tr><td>4</td><td><strong style="color:#fff">Dinas Kominfo</strong></td><td>Pengawas teknis infrastruktur TI</td><td><span class="bh">Tinggi</span></td><td><span class="bm">Sedang</span></td><td>Koordinasi infrastruktur &amp; izin</td></tr>
+          <tr><td>5</td><td><strong style="color:#fff">Masyarakat / Pemohon</strong></td><td>Pengguna tidak langsung</td><td><span class="bl">Rendah</span></td><td><span class="bm">Sedang</span></td><td>Survei kepuasan layanan</td></tr>
+          <tr><td>6</td><td><strong style="color:#fff">Bagian Keuangan</strong></td><td>Pengawas anggaran proyek</td><td><span class="bm">Sedang</span></td><td><span class="bm">Sedang</span></td><td>Laporan pengeluaran bulanan</td></tr>
+          <tr><td>7</td><td><strong style="color:#fff">Vendor / Hosting</strong></td><td>Penyedia infrastruktur server</td><td><span class="bl">Rendah</span></td><td><span class="bl">Rendah</span></td><td>Kontrak &amp; SLA monitoring</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: RAB -->
+  <div class="slide bg-grid" id="s7">
+    <div class="blob b1"></div>
+    <div class="s-inner">
+      <div class="sh">
+        <div class="sn" style="background:linear-gradient(135deg,#065f46,#34d399)">E</div>
+        <div class="st">Estimasi Biaya (RAB)</div>
+        <div class="sd" style="background:linear-gradient(90deg,#34d399,transparent)"></div>
+      </div>
+      <div style="font-size:11.5px;color:#94a3b8;margin-bottom:6px">
+        Rencana Anggaran Biaya — Sistem Arsip Surat Dinas Kecamatan (Estimasi 6 Bulan)
+      </div>
+      <table class="rtbl">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Uraian Kegiatan / Item</th>
+            <th>Satuan</th>
+            <th>Qty</th>
+            <th>Harga Satuan (Rp)</th>
+            <th style="text-align:right">Total (Rp)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="rcat"><td colspan="6">I. SUMBER DAYA MANUSIA</td></tr>
+          <tr><td>1.1</td><td>Project Manager</td><td>Bulan</td><td>6</td><td>4.000.000</td><td class="amt">24.000.000</td></tr>
+          <tr><td>1.2</td><td>Full-Stack Developer (2 orang)</td><td>Bulan</td><td>6</td><td>6.000.000</td><td class="amt">36.000.000</td></tr>
+          <tr><td>1.3</td><td>UI/UX Designer</td><td>Bulan</td><td>3</td><td>3.000.000</td><td class="amt">9.000.000</td></tr>
+          <tr><td>1.4</td><td>QA Tester</td><td>Bulan</td><td>2</td><td>2.500.000</td><td class="amt">5.000.000</td></tr>
+          <tr class="rcat"><td colspan="6">II. INFRASTRUKTUR &amp; TEKNOLOGI</td></tr>
+          <tr><td>2.1</td><td>Hosting / VPS Server (Cloud)</td><td>Bulan</td><td>12</td><td>500.000</td><td class="amt">6.000.000</td></tr>
+          <tr><td>2.2</td><td>Domain .go.id</td><td>Tahun</td><td>1</td><td>800.000</td><td class="amt">800.000</td></tr>
+          <tr><td>2.3</td><td>Lisensi Software &amp; Tools</td><td>Paket</td><td>1</td><td>3.000.000</td><td class="amt">3.000.000</td></tr>
+          <tr class="rcat"><td colspan="6">III. PELATIHAN &amp; DOKUMENTASI</td></tr>
+          <tr><td>3.1</td><td>Pelatihan Penggunaan Sistem untuk Staf</td><td>Kegiatan</td><td>2</td><td>2.000.000</td><td class="amt">4.000.000</td></tr>
+          <tr><td>3.2</td><td>Penyusunan Dokumentasi &amp; User Manual</td><td>Paket</td><td>1</td><td>1.500.000</td><td class="amt">1.500.000</td></tr>
+          <tr class="rcat"><td colspan="6">IV. LAIN-LAIN &amp; KONTINGENSI (10%)</td></tr>
+          <tr><td>4.1</td><td>Biaya Rapat, Koordinasi &amp; ATK</td><td>Paket</td><td>1</td><td>2.000.000</td><td class="amt">2.000.000</td></tr>
+          <tr><td>4.2</td><td>Cadangan Risiko (Kontingensi 10%)</td><td>Paket</td><td>1</td><td>9.130.000</td><td class="amt">9.130.000</td></tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="5" style="text-align:right;color:#34d399">TOTAL ESTIMASI BIAYA PROYEK</td>
+            <td class="amt" style="color:#4ade80;font-size:14px">Rp 100.430.000</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: RISIKO -->
+  <div class="slide bg-grid" id="s8">
+    <div class="blob b1"></div>
+    <div class="s-inner">
+      <div class="sh">
+        <div class="sn" style="background:linear-gradient(135deg,#991b1b,#ef4444)">F</div>
+        <div class="st">Identifikasi Risiko Proyek TI</div>
+        <div class="sd" style="background:linear-gradient(90deg,#ef4444,transparent)"></div>
+      </div>
+      <table class="xtbl">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Identifikasi Risiko</th>
+            <th>Kategori</th>
+            <th>Kemungkinan</th>
+            <th>Dampak</th>
+            <th>Level</th>
+            <th>Mitigasi / Respons</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>R1</td><td>Resistensi pengguna (staf TU menolak sistem baru)</td><td>SDM</td><td>Tinggi</td><td>Tinggi</td><td class="rh">🔴 TINGGI</td><td>Sosialisasi, pelatihan intensif, pendampingan on-site</td></tr>
+          <tr><td>R2</td><td>Perubahan kebutuhan di tengah pengembangan (scope creep)</td><td>Scope</td><td>Tinggi</td><td>Tinggi</td><td class="rh">🔴 TINGGI</td><td>Change Request Form, manajemen perubahan ketat</td></tr>
+          <tr><td>R3</td><td>Keterlambatan pengembangan fitur (technical debt)</td><td>Teknis</td><td>Sedang</td><td>Tinggi</td><td class="rm">🟡 SEDANG</td><td>Sprint planning ketat, code review rutin, buffer waktu 15%</td></tr>
+          <tr><td>R4</td><td>Kebocoran data surat / keamanan sistem lemah</td><td>Keamanan</td><td>Rendah</td><td>Sangat Tinggi</td><td class="rm">🟡 SEDANG</td><td>Enkripsi, autentikasi JWT/OAuth, audit keamanan berkala</td></tr>
+          <tr><td>R5</td><td>Server/hosting down saat jam operasional</td><td>Infrastruktur</td><td>Rendah</td><td>Tinggi</td><td class="rm">🟡 SEDANG</td><td>SLA 99.9% uptime, backup harian, disaster recovery plan</td></tr>
+          <tr><td>R6</td><td>Anggaran tidak mencukupi (cost overrun)</td><td>Keuangan</td><td>Sedang</td><td>Sedang</td><td class="rm">🟡 SEDANG</td><td>Contingency budget 10%, monitoring biaya mingguan</td></tr>
+          <tr><td>R7</td><td>Anggota tim proyek mengundurkan diri</td><td>SDM</td><td>Rendah</td><td>Sedang</td><td class="rl">🟢 RENDAH</td><td>Knowledge sharing, dokumentasi kode lengkap, backup resource</td></tr>
+          <tr><td>R8</td><td>Regulasi arsip negara berubah saat proyek berjalan</td><td>Regulasi</td><td>Rendah</td><td>Sedang</td><td class="rl">🟢 RENDAH</td><td>Monitor regulasi ANRI, arsitektur modular &amp; adaptif</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- NAV -->
+<div id="nav">
+  <button id="btn-prev" title="Sebelumnya (←)">&#8592;</button>
+  <div class="dot-row" id="dots"></div>
+  <span id="slide-counter">1 / 8</span>
+  <button id="btn-next" title="Berikutnya (→)">&#8594;</button>
+</div>
+
+<script>
+  // Scale to fit
+  function scaleSlideshow() {
+    const ss = document.getElementById('slideshow');
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.93;
+    ss.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
+  }
+  scaleSlideshow();
+  window.addEventListener('resize', scaleSlideshow);
+
+  // Slideshow
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsEl = document.getElementById('dots');
+  const counter = document.getElementById('slide-counter');
+  let current = 0;
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.addEventListener('click', () => goTo(i));
+    dotsEl.appendChild(d);
+  });
+
+  function goTo(idx) {
+    if (idx < 0 || idx >= slides.length) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides.forEach(s => s.classList.remove('active'));
+    slides[current].classList.add('active');
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    dotsEl.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === current));
+  }
+
+  document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.target.isContentEditable) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goTo(current + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   goTo(current - 1);
+  });
+</script>
+</body>
+</html>

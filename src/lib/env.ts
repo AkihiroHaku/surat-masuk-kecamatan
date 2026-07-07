@@ -5,11 +5,15 @@ export const env = {
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
   storageBucket: process.env.SUPABASE_STORAGE_BUCKET ?? "surat-masuk",
-  sessionSecret: process.env.SESSION_SECRET ?? "development-secret-change-me",
-  openAiApiKey: process.env.OPENAI_API_KEY ?? "",
-  openAiModel: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
+  sessionSecret: process.env.SESSION_SECRET ?? (() => {
+    if (typeof process !== "undefined" && process.env.NODE_ENV !== "production") {
+      console.warn("[env] SESSION_SECRET tidak diatur, menggunakan fallback development (tidak aman untuk production)");
+    }
+    return "development-secret-change-me";
+  })(),
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   googleVisionApiKey: process.env.GOOGLE_VISION_API_KEY ?? "",
+  openRouterApiKey: process.env.OPENROUTER_API_KEY ?? "",
 };
 
 export const hasSupabase = Boolean(env.supabaseUrl && env.supabaseAnonKey);

@@ -9,7 +9,10 @@ export async function readJsonFile<T>(fileName: string, fallback: T): Promise<T>
     const fullPath = path.join(storageDir, fileName);
     const raw = await readFile(fullPath, "utf8");
     return JSON.parse(raw) as T;
-  } catch {
+  } catch (e) {
+    if (e && typeof e === "object" && "code" in e && (e as { code: string }).code !== "ENOENT") {
+      console.warn(`[local-db] Gagal membaca ${fileName}:`, e);
+    }
     return fallback;
   }
 }

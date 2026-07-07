@@ -26,6 +26,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const created = await createLetter(parsed.data, session.id);
-  return NextResponse.json({ data: created }, { status: 201 });
+  try {
+    const created = await createLetter(parsed.data, session.id);
+    return NextResponse.json({ data: created }, { status: 201 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Gagal menyimpan surat.";
+    console.error("[POST /api/letters] error:", err);
+    return NextResponse.json({ message }, { status: 500 });
+  }
 }
