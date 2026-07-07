@@ -14,11 +14,12 @@ export async function extractTextFromPdfWithOcr(
   }
 
   // Dynamic import agar tidak dieksekusi saat SSR di Next.js 15
-  const { default: pdfjs } = await import("pdfjs-dist/build/pdf");
+  // Cloudflare Pages / beberapa bundler tidak selalu expose .default — fallback ke module itu sendiri
+  const pdfjsModule = await import("pdfjs-dist/build/pdf");
+  const pdfjs = pdfjsModule.default ?? pdfjsModule;
 
-  // Setup worker source (WAJIB agar tidak error pdf.worker.js not found)
-  pdfjs.GlobalWorkerOptions.workerSrc =
-    `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+  // Setup worker source – gunakan URL absolut (https:) agar aman di semua lingkungan
+  pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
   const data = new Uint8Array(await file.arrayBuffer());
   const loadingTask = pdfjs.getDocument({ data });
